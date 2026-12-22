@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import InfoBlock from '../components/InfoBlock.astro';
+import Info from '@/components/Info.astro';
+import ValidadorDerechos from '@/components/ValidadorDerechos.astro';
+---
+
+<BaseLayout
+  title="Validación de derechos"
+  description="Consulta con tu número de documento si tienes derechos de atención vigentes en Sociedad Clínica Emcosalud."
+>
+  <Info eyebrow="Tu salud es nuestra prioridad" title="Validación de derechos" compact />
+
+  <InfoBlock title="Consulta tu estado de afiliación">
+    <p class="max-w-3xl">
+      Antes de tu cita o servicio puedes verificar aquí si tu afiliación está activa y tienes derechos de atención
+      vigentes en Sociedad Clínica Emcosalud. Solo necesitas tu número de documento. Si el resultado indica que no
+      tienes derechos, comunícate con nosotros para revisar tu caso.
+    </p>
+  </InfoBlock>
+
+  <InfoBlock title="Verifica tus derechos" class="bg-brand-50/40">
+    <!-- Cambia el teléfono por la línea de atención real -->
+    <ValidadorDerechos mostrarTitulo={false} telefono="(601) 000 0000" />
+  </InfoBlock>
+</BaseLayout>

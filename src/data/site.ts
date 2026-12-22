@@ -33,8 +33,7 @@ export const mainNav: NavItem[] = [
       { label: 'Red de atención', href: '/red-de-atencion/' },
       {
         label: 'Verificación de derechos',
-        href: 'https://docs.google.com/spreadsheets/d/1n81vwSGHK6eIOhXqEUMIWVfzTNnuTrGO/edit?gid=342008644#gid=342008644',
-        external: true,
+        href: '/validar-derechos/',
       },
     ],
   },

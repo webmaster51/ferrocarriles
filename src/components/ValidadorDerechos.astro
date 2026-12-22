@@ -1,0 +1,169 @@
+---
+// Formulario público de validación de derechos.
+// No depende de React ni de Tailwind: estilos propios y JavaScript simple.
+// Uso:  <ValidadorDerechos telefono="..." />
+//   mostrarTitulo={false} cuando la página ya tiene su encabezado (Info / InfoBlock).
+interface Props {
+  titulo?: string | undefined;
+  mostrarTitulo?: boolean | undefined;
+  /** Línea de atención que se muestra cuando no hay derechos o no se encuentra al usuario. */
+  telefono?: string | undefined;
+}
+const { titulo = 'Consulta tu estado de afiliación', mostrarTitulo = true, telefono } = Astro.props;
+---
+
+<section class:list={['vd', { 'vd-embebido': !mostrarTitulo }]} aria-label={titulo}>
+  {mostrarTitulo && (
+    <>
+      <h2 class="vd-titulo">{titulo}</h2>
+      <p class="vd-ayuda">Escribe tu número de documento para verificar si tienes derechos de atención vigentes.</p>
+    </>
+  )}
+
+  <form class="vd-form" id="vd-form" novalidate>
+    <div class="vd-campos">
+      <label class="vd-campo vd-tipo">
+        <span>Tipo de documento</span>
+        <select name="tipoDocumento">
+          <option value="">Todos</option>
+          <option value="CC">Cédula de ciudadanía</option>
+          <option value="TI">Tarjeta de identidad</option>
+          <option value="RC">Registro civil</option>
+          <option value="CE">Cédula de extranjería</option>
+          <option value="PA">Pasaporte</option>
+          <option value="PT">Permiso por protección temporal</option>
+        </select>
+      </label>
+      <label class="vd-campo vd-doc">
+        <span>Número de documento</span>
+        <input name="documento" inputmode="numeric" autocomplete="off" maxlength="20" required
+          placeholder="Ej: 41468086" />
+      </label>
+      <!-- Campo trampa contra robots: las personas no lo ven -->
+      <label class="vd-trampa" aria-hidden="true">Sitio web <input name="web" tabindex="-1" autocomplete="off" /></label>
+      <button class="vd-boton" type="submit">Consultar</button>
+    </div>
+    <p class="vd-error" id="vd-error" role="alert" hidden></p>
+  </form>
+
+  <div id="vd-resultado" aria-live="polite"></div>
+
+  <p class="vd-legal">
+    La consulta solo muestra el estado de afiliación. Tus datos personales están protegidos según la Ley 1581 de 2012.
+  </p>
+  <template id="vd-tel">{telefono ?? ''}</template>
+</section>
+
+<style>
+  /* Toma el color de marca del portal (Tailwind 4: --color-brand-700); si no existe usa el azul */
+  .vd { --vd-azul: var(--color-brand-700, #1f4e79); --vd-azul-hover: var(--color-brand-800, #163a5c);
+        --vd-foco: var(--color-brand-200, #bfdbfe);
+        --vd-ok: #15803d; --vd-err: #b91c1c; --vd-borde: #d6dde6;
+        max-width: 720px; margin: 0 auto; padding: 24px; font-family: inherit; color: #1e293b; }
+  .vd-embebido { max-width: 760px; margin: 0; padding: 0; }
+  .vd-titulo { font-size: 1.5rem; margin: 0 0 6px; color: var(--vd-azul); }
+  .vd-ayuda { margin: 0 0 18px; color: #475569; }
+  .vd-campos { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .vd-campo { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 600; color: #475569; }
+  .vd-tipo { flex: 1 1 200px; }
+  .vd-doc { flex: 2 1 220px; }
+  .vd-campo select, .vd-campo input { font: inherit; font-size: 1rem; font-weight: 400; padding: 10px 12px;
+        border: 1px solid #b8c2cf; border-radius: 8px; background: #fff; color: #0f172a; }
+  .vd-campo select:focus, .vd-campo input:focus { outline: 3px solid var(--vd-foco); border-color: var(--vd-azul); }
+  .vd-boton { font: inherit; font-weight: 700; padding: 11px 22px; border: 0; border-radius: 8px;
+        background: var(--vd-azul); color: #fff; cursor: pointer; }
+  .vd-boton:hover { background: var(--vd-azul-hover); }
+  .vd-boton:disabled { opacity: .6; cursor: wait; }
+  .vd-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .vd-error { color: var(--vd-err); margin: 10px 0 0; font-size: .95rem; }
+  .vd-legal { margin-top: 20px; font-size: .78rem; color: #64748b; }
+
+  :global(.vd-tarjeta) { margin-top: 20px; border: 1px solid var(--vd-borde); border-left: 6px solid var(--vd-err);
+        border-radius: 10px; padding: 18px 20px; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.06); }
+  :global(.vd-tarjeta.vd-si) { border-left-color: var(--vd-ok); }
+  :global(.vd-estado) { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+  :global(.vd-icono) { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+        color: #fff; background: var(--vd-err); font-size: 1rem; }
+  :global(.vd-si .vd-icono) { background: var(--vd-ok); }
+  :global(.vd-mensaje) { margin: 0 0 14px; color: #475569; }
+  :global(.vd-datos) { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 18px; margin: 0; }
+  :global(.vd-datos dt) { font-size: .75rem; color: #64748b; text-transform: uppercase; letter-spacing: .03em; }
+  :global(.vd-datos dd) { margin: 2px 0 0; font-weight: 600; }
+  :global(.vd-pie) { margin-top: 12px; font-size: .78rem; color: #94a3b8; }
+  :global(.vd-vacio) { margin-top: 20px; padding: 16px 18px; border-radius: 10px; background: #f8fafc; border: 1px dashed var(--vd-borde); }
+</style>
+
+<script>
+  const form = document.getElementById('vd-form') as HTMLFormElement | null;
+  const salida = document.getElementById('vd-resultado');
+  const error = document.getElementById('vd-error');
+  const telefono = (document.getElementById('vd-tel') as HTMLTemplateElement | null)?.innerHTML.trim() ?? '';
+
+  interface Resultado {
+    tipoDocumento: string; numeroDocumento: string; nombre: string; convenio: string;
+    tipoAfiliado: string | null; parentesco: string | null; plan: string | null; sitioAtencion: string | null;
+    vigenteHasta: string | null; estado: string; tieneDerechos: boolean; mensaje: string; consultadoEn: string;
+  }
+
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+  const fecha = (iso: string | null) => {
+    if (!iso) return '—';
+    const [a, m, d] = iso.split('-');
+    return a === '2050' ? 'Sin fecha de vencimiento' : `${d}/${m}/${a}`;
+  };
+  const ayuda = telefono ? `<p class="vd-pie">¿Dudas? Comunícate con nosotros: <strong>${esc(telefono)}</strong></p>` : '';
+
+  function tarjeta(r: Resultado): string {
+    const dato = (t: string, v: string | null) => (v ? `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '');
+    return `
+      <article class="vd-tarjeta ${r.tieneDerechos ? 'vd-si' : ''}">
+        <div class="vd-estado">
+          <span class="vd-icono" aria-hidden="true">${r.tieneDerechos ? '✓' : '✕'}</span>
+          ${r.tieneDerechos ? 'Tiene derechos de atención' : 'No tiene derechos de atención'}
+        </div>
+        <p class="vd-mensaje">${esc(r.mensaje)}</p>
+        <dl class="vd-datos">
+          ${dato('Afiliado', r.nombre)}
+          ${dato('Documento', `${r.tipoDocumento} ${r.numeroDocumento}`)}
+          ${dato('Convenio', r.convenio)}
+          ${dato('Tipo de afiliado', r.tipoAfiliado)}
+          ${dato('Parentesco', r.parentesco)}
+          ${dato('Plan', r.plan)}
+          ${dato('Sitio de atención', r.sitioAtencion)}
+          ${dato('Vigente hasta', fecha(r.vigenteHasta))}
+        </dl>
+        <p class="vd-pie">Consultado el ${esc(r.consultadoEn)}</p>
+        ${r.tieneDerechos ? '' : ayuda}
+      </article>`;
+  }
+
+  form?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!salida || !error) return;
+    const boton = form.querySelector('button') as HTMLButtonElement;
+    const datos = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const doc = (datos['documento'] ?? '').replace(/[^0-9A-Za-z]/g, '');
+    error.hidden = true; salida.innerHTML = '';
+    if (doc.length < 3) { error.textContent = 'Escribe tu número de documento.'; error.hidden = false; return; }
+
+    boton.disabled = true; boton.textContent = 'Consultando…';
+    try {
+      const resp = await fetch('/api/validar-derechos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ ...datos, documento: doc }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(json.error ?? 'No fue posible consultar. Intenta más tarde.');
+      salida.innerHTML = json.encontrado
+        ? (json.resultados as Resultado[]).map(tarjeta).join('')
+        : `<div class="vd-vacio"><strong>No encontramos una afiliación con ese documento.</strong>
+             <p class="vd-pie">Verifica el número y el tipo de documento.</p>${ayuda}</div>`;
+    } catch (e) {
+      error.textContent = (e as Error).message; error.hidden = false;
+    } finally {
+      boton.disabled = false; boton.textContent = 'Consultar';
+    }
+  });
+</script>
