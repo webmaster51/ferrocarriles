@@ -5,6 +5,7 @@ import '../styles/global.css';
 import { site } from '../data/site';
 import Popup from '@/components/react/Popup';
 import WhatsAppButton from '@/components/react/WhatsAppButton';
+import CookieBanner from '@/components/cookies/CookieBanner.astro';
 
 interface Props {
   title: string;
@@ -20,6 +21,12 @@ const {
 
 const pageTitle = title === site.name ? title : `${title} · ${site.name}`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+
+const consentCookie = Astro.cookies.get('cookies-consent');
+const permisos = consentCookie ? consentCookie.json() : null;
+
+const permitirAnalitica = permisos?.analitica === true;
+const permitirPublicidad = permisos?.publicidad === true;
 
 // Slug registrado en el CMS
 const PORTAL_SLUG = 'ferrocarriles';
@@ -82,6 +89,19 @@ try {
       <slot />
     </main>
     <Footer />
+
+    <CookieBanner />
+
+    {permitirAnalitica && (
+      <script async src="https://www.googletagmanager.com/gtag/js?id=UA-XXXXX-Y"></script>
+      <script is:inline>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'UA-XXXXX-Y');
+      </script>
+    )}
+
     {/* 3. RENDERIZAMOS EL POPUP DENTRO DEL BODY (O al final de este) */}
     {activePopup && (
       <Popup 
